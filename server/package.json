@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "postinstall": "prisma skills sync || exit 0"
   },
   "engines": {
     "node": ">=22"
@@ -19,10 +20,12 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
+    "prisma": "7.10.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "@prisma/client": "7.10.1",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "ioredis": "^6.1.0",
