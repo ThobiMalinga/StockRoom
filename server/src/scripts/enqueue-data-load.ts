@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { dataLoadQueue } from "../queues/dataLoad.queue";
+import { dataLoadQueue } from "../queues/dataLoad.queue.js";
 
 async function main() {
   const filePath = process.env.DATA_FILE_PATH ?? "data/GK_ITEM_EXPORT_19NOV.xlsx";
