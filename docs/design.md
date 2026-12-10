@@ -1,7 +1,5 @@
 # StockRoom Design Document
 
-Status: Draft
-Goal: approved by day 7
 Scope: company-scoped schema and the immutable movement ledger
 
 ## 1. Main tables
