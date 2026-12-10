@@ -3,3 +3,11 @@ node_modules
 .env
 
 /src/generated/prisma
+
+data/
+.agents/
+.claude/
+.cursor/
+.devin/
+.windsurf/
+skills-lock.json
