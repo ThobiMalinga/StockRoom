@@ -17,4 +17,5 @@ app.get("/health", async (_req, res) => {
   }
 });
 
-app.listen(3001, () => console.log("API on http://localhost:3001"));
+const port = Number(process.env.PORT) || 3001;
+app.listen(port, () => console.log(`API listening on port ${port}`));
