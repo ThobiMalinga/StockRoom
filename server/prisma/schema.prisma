@@ -20,7 +20,34 @@ model Movement {
   quantity  Int // signed: receipts positive, issues negative; smallest unit sold
   actorId   String
   createdAt DateTime @default(now())
+  count Count?
 
   @@index([companyId, itemId, siteId])
   @@map("movements")
+}
+
+enum CountStatus {
+  PENDING
+  NO_DIFFERENCE
+  APPROVED
+  REJECTED
+}
+
+model Count {
+  id                   String      @id @default(uuid())
+  companyId            String
+  itemId               String
+  siteId               String
+  countedQuantity      Int
+  systemQuantity       Int
+  status               CountStatus @default(PENDING)
+  countedById          String
+  countedAt            DateTime    @default(now())
+  approvedById         String?
+  approvedAt           DateTime?
+  adjustmentMovementId String?     @unique
+  adjustmentMovement   Movement?   @relation(fields: [adjustmentMovementId], references: [id])
+
+  @@index([companyId, itemId, siteId])
+  @@map("counts")
 }
