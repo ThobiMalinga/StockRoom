@@ -21,6 +21,7 @@ model Movement {
   actorId   String
   createdAt DateTime @default(now())
   count Count?
+  receipt Receipt?
 
   @@index([companyId, itemId, siteId])
   @@map("movements")
@@ -50,4 +51,50 @@ model Count {
 
   @@index([companyId, itemId, siteId])
   @@map("counts")
+}
+
+model PurchaseOrder {
+  id          String              @id @default(uuid())
+  companyId   String
+  supplierId  String
+  siteId      String
+  createdById String
+  createdAt   DateTime            @default(now())
+  lines       PurchaseOrderLine[]
+
+  @@index([companyId, siteId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderLine {
+  id               String        @id @default(uuid())
+  companyId        String
+  purchaseOrderId  String
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  itemId           String
+  orderedQuantity  Int
+  receivedQuantity Int           @default(0)
+  receipts         Receipt[]
+
+  @@index([companyId, purchaseOrderId])
+  @@map("purchase_order_lines")
+}
+
+model Receipt {
+  id                  String            @id @default(uuid())
+  companyId           String
+  purchaseOrderLineId String
+  purchaseOrderLine   PurchaseOrderLine @relation(fields: [purchaseOrderLineId], references: [id])
+  siteId              String
+  itemId              String
+  quantity            Int
+  batchNumber         String
+  expiryDate          DateTime          @db.Date
+  receivedById        String
+  receivedAt          DateTime          @default(now())
+  movementId          String?           @unique
+  movement            Movement?         @relation(fields: [movementId], references: [id])
+
+  @@index([companyId, purchaseOrderLineId])
+  @@map("receipts")
 }
