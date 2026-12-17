@@ -9,7 +9,8 @@
     "start": "node dist/src/index.js",
     "worker:data-load": "tsx src/workers/dataLoad.worker.ts",
     "enqueue:data-load": "tsx src/scripts/enqueue-data-load.ts",
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma skills sync || exit 0",
+    "test": "vitest run"
   },
   "engines": {
     "node": ">=22"
@@ -24,9 +25,11 @@
     "@types/pg": "^8.23.1",
     "prisma": "7.10.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1",
     "bullmq": "^6.7.13",
     "dotenv": "^18.0.10",
