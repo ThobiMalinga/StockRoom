@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -17,10 +12,101 @@ model Movement {
   companyId String
   itemId    String
   siteId    String
-  quantity  Int // signed: receipts positive, issues negative; smallest unit sold
+  quantity  Int
   actorId   String
   createdAt DateTime @default(now())
 
   @@index([companyId, itemId, siteId])
   @@map("movements")
+}
+
+model Company {
+  id            String          @id
+  name          String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime
+  ItemVariant   ItemVariant[]
+  Site          Site[]
+  StaffRole     StaffRole[]
+  StockTransfer StockTransfer[]
+}
+
+model ItemVariant {
+  id                String              @id
+  companyId         String
+  itemCode          String
+  name              String
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime
+  Company           Company             @relation(fields: [companyId], references: [id])
+  StockTransferItem StockTransferItem[]
+
+  @@unique([companyId, itemCode])
+}
+
+model Location {
+  id        String   @id
+  siteId    String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  Site      Site     @relation(fields: [siteId], references: [id])
+
+  @@unique([siteId, name])
+}
+
+model Site {
+  id                                           String          @id
+  companyId                                    String
+  name                                         String
+  createdAt                                    DateTime        @default(now())
+  updatedAt                                    DateTime
+  Location                                     Location[]
+  Company                                      Company         @relation(fields: [companyId], references: [id])
+  StockTransfer_StockTransfer_fromSiteIdToSite StockTransfer[] @relation("StockTransfer_fromSiteIdToSite")
+  StockTransfer_StockTransfer_toSiteIdToSite   StockTransfer[] @relation("StockTransfer_toSiteIdToSite")
+
+  @@unique([companyId, name])
+}
+
+model StaffRole {
+  id        String   @id
+  companyId String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  Company   Company  @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, name])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model StockTransfer {
+  id                                  String              @id
+  companyId                           String
+  fromSiteId                          String
+  toSiteId                            String
+  status                              String              @default("DRAFT")
+  actorId                             String
+  createdAt                           DateTime            @default(now())
+  dispatchedAt                        DateTime?
+  receivedAt                          DateTime?
+  Company                             Company             @relation(fields: [companyId], references: [id], map: "StockTransfer_company_fkey")
+  Site_StockTransfer_fromSiteIdToSite Site                @relation("StockTransfer_fromSiteIdToSite", fields: [fromSiteId], references: [id], map: "StockTransfer_fromSite_fkey")
+  Site_StockTransfer_toSiteIdToSite   Site                @relation("StockTransfer_toSiteIdToSite", fields: [toSiteId], references: [id], map: "StockTransfer_toSite_fkey")
+  StockTransferItem                   StockTransferItem[]
+
+  @@index([companyId, status])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model StockTransferItem {
+  id            String        @id
+  transferId    String
+  itemId        String
+  quantity      Int
+  ItemVariant   ItemVariant   @relation(fields: [itemId], references: [id], map: "StockTransferItem_item_fkey")
+  StockTransfer StockTransfer @relation(fields: [transferId], references: [id], map: "StockTransferItem_transfer_fkey")
+
+  @@index([transferId])
 }
