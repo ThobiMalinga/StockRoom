@@ -42,10 +42,10 @@ app.get("/health", async (_req, res) => {
   }
 });
 
-app.post("/counts", async (req, res) => {
-  const { companyId, itemId, siteId, countedQuantity, countedById } = req.body ?? {};
+app.post("/counts", requireAuth, async (req, res) => {
+  const { companyId } = res.locals.user;
+  const { itemId, siteId, countedQuantity, countedById } = req.body ?? {};
   if (
-    typeof companyId !== "string" ||
     typeof itemId !== "string" ||
     typeof siteId !== "string" ||
     typeof countedById !== "string" ||
@@ -53,7 +53,7 @@ app.post("/counts", async (req, res) => {
     countedQuantity < 0
   ) {
     res.status(400).json({
-      error: "companyId, itemId, siteId, countedById and a whole-number countedQuantity (0 or more) are required",
+      error: "itemId, siteId, countedById and a whole-number countedQuantity (0 or more) are required",
     });
     return;
   }
@@ -61,14 +61,15 @@ app.post("/counts", async (req, res) => {
   res.status(201).json(count);
 });
 
-app.post("/counts/:id/approve", async (req, res) => {
-  const { companyId, approvedById } = req.body ?? {};
-  if (typeof companyId !== "string" || typeof approvedById !== "string") {
-    res.status(400).json({ error: "companyId and approvedById are required" });
+app.post("/counts/:id/approve", requireAuth, async (req, res) => {
+  const { companyId } = res.locals.user;
+  const { approvedById } = req.body ?? {};
+  if (typeof approvedById !== "string") {
+    res.status(400).json({ error: "approvedById is required" });
     return;
   }
   try {
-    const result = await approveCount(companyId, req.params.id, approvedById);
+    const result = await approveCount(companyId, String(req.params.id), approvedById);
     res.json(result);
   } catch (err) {
     const message = (err as Error).message;
@@ -76,8 +77,9 @@ app.post("/counts/:id/approve", async (req, res) => {
   }
 });
 
-app.post("/api/v1/purchase-orders", async (req, res) => {
-  const { companyId, supplierId, siteId, createdById, lines } = req.body ?? {};
+app.post("/api/v1/purchase-orders", requireAuth, async (req, res) => {
+  const { companyId } = res.locals.user;
+  const { supplierId, siteId, createdById, lines } = req.body ?? {};
   const validLines =
     Array.isArray(lines) &&
     lines.length > 0 &&
@@ -85,27 +87,22 @@ app.post("/api/v1/purchase-orders", async (req, res) => {
       (l: any) => typeof l?.itemId === "string" && Number.isInteger(l?.orderedQuantity) && l.orderedQuantity > 0,
     );
   if (
-    typeof companyId !== "string" ||
     typeof supplierId !== "string" ||
     typeof siteId !== "string" ||
     typeof createdById !== "string" ||
     !validLines
   ) {
-    res.status(400).json({ error: "companyId, supplierId, siteId, createdById and at least one line (itemId, whole-number orderedQuantity above 0) are required" });
+    res.status(400).json({ error: "supplierId, siteId, createdById and at least one line (itemId, whole-number orderedQuantity above 0) are required" });
     return;
   }
   const po = await createPurchaseOrder({ companyId, supplierId, siteId, createdById, lines });
   res.status(201).json(po);
 });
 
-app.get("/api/v1/purchase-orders/:id", async (req, res) => {
-  const companyId = req.query.companyId;
-  if (typeof companyId !== "string") {
-    res.status(400).json({ error: "companyId is required" });
-    return;
-  }
+app.get("/api/v1/purchase-orders/:id", requireAuth, async (req, res) => {
+  const { companyId } = res.locals.user;
   try {
-    res.json(await getPurchaseOrder(companyId, req.params.id));
+    res.json(await getPurchaseOrder(companyId, String(req.params.id)));
   } catch (err) {
     if (err instanceof NotFoundError) {
       res.status(404).json({ error: err.message });
@@ -115,11 +112,11 @@ app.get("/api/v1/purchase-orders/:id", async (req, res) => {
   }
 });
 
-app.post("/api/v1/receipts", async (req, res) => {
-  const { companyId, purchaseOrderLineId, quantity, batchNumber, expiryDate, receivedById } = req.body ?? {};
+app.post("/api/v1/receipts", requireAuth, async (req, res) => {
+  const { companyId } = res.locals.user;
+  const { purchaseOrderLineId, quantity, batchNumber, expiryDate, receivedById } = req.body ?? {};
   const expiry = typeof expiryDate === "string" ? new Date(expiryDate) : null;
   if (
-    typeof companyId !== "string" ||
     typeof purchaseOrderLineId !== "string" ||
     typeof receivedById !== "string" ||
     !Number.isInteger(quantity) ||
@@ -129,7 +126,7 @@ app.post("/api/v1/receipts", async (req, res) => {
     !expiry ||
     Number.isNaN(expiry.getTime())
   ) {
-    res.status(400).json({ error: "companyId, purchaseOrderLineId, receivedById, a whole-number quantity above 0, batchNumber and expiryDate (YYYY-MM-DD) are required" });
+    res.status(400).json({ error: "purchaseOrderLineId, receivedById, a whole-number quantity above 0, batchNumber and expiryDate (YYYY-MM-DD) are required" });
     return;
   }
   try {
