@@ -5,6 +5,7 @@ import { Redis } from "ioredis";
 import { createCount, approveCount } from "./counts/count.service.js";
 import { authRouter, requireAuth } from "./auth.js";
 import { prisma } from "./db.js";
+import cors from "cors";
 import { createPurchaseOrder,
   getPurchaseOrder,
   receiveAgainstLine,
@@ -13,6 +14,7 @@ import { createPurchaseOrder,
 } from "./purchaseOrders/po.service.js";
 
 const app = express();
+app.use(cors({ origin: process.env.WEB_ORIGIN ?? "http://localhost:5173" }));
 app.use(express.json());
 
 app.use(authRouter);
