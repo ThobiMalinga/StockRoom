@@ -6,6 +6,11 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+enum TransferStatus {
+  DRAFT
+  DISPATCHED
+  RECEIVED
+}
 
 model Movement {
   id        String   @id @default(uuid())
@@ -82,19 +87,20 @@ model StaffRole {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model StockTransfer {
-  id                                  String              @id
-  companyId                           String
-  fromSiteId                          String
-  toSiteId                            String
-  status                              String              @default("DRAFT")
-  actorId                             String
-  createdAt                           DateTime            @default(now())
-  dispatchedAt                        DateTime?
-  receivedAt                          DateTime?
-  Company                             Company             @relation(fields: [companyId], references: [id], map: "StockTransfer_company_fkey")
-  Site_StockTransfer_fromSiteIdToSite Site                @relation("StockTransfer_fromSiteIdToSite", fields: [fromSiteId], references: [id], map: "StockTransfer_fromSite_fkey")
-  Site_StockTransfer_toSiteIdToSite   Site                @relation("StockTransfer_toSiteIdToSite", fields: [toSiteId], references: [id], map: "StockTransfer_toSite_fkey")
-  StockTransferItem                   StockTransferItem[]
+  id           String         @id
+  companyId    String
+  fromSiteId   String
+  toSiteId     String
+  status TransferStatus @default(DRAFT)
+  actorId      String
+  createdAt    DateTime       @default(now())
+  dispatchedAt DateTime?
+  receivedAt   DateTime?
+
+  company      Company        @relation(fields: [companyId], references: [id], map: "StockTransfer_company_fkey")
+  fromSite     Site           @relation("StockTransfer_fromSiteIdToSite", fields: [fromSiteId], references: [id], map: "StockTransfer_fromSite_fkey")
+  toSite       Site           @relation("StockTransfer_toSiteIdToSite", fields: [toSiteId], references: [id], map: "StockTransfer_toSite_fkey")
+  items        StockTransferItem[]
 
   @@index([companyId, status])
 }
