@@ -389,3 +389,9 @@ app.get("/api/transfers/in-transit", async (req, res) => {
 app.listen(3001, () => {
   console.log("API on http://localhost:3001");
 });
+import { app } from "./app.js";
+
+const port = Number(process.env.PORT) || 3001;
+app.listen(port, "0.0.0.0", () => {
+  console.log(`API listening on port ${port}`);
+});

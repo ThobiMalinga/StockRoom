@@ -20,6 +20,8 @@ model Movement {
   quantity  Int
   actorId   String
   createdAt DateTime @default(now())
+  count Count?
+  receipt Receipt?
 
   @@index([companyId, itemId, siteId])
   @@map("movements")
@@ -115,4 +117,25 @@ model StockTransferItem {
   StockTransfer StockTransfer @relation(fields: [transferId], references: [id], map: "StockTransferItem_transfer_fkey")
 
   @@index([transferId])
+model ItemVariant {
+  id        String   @id @default(uuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
+  itemCode  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, itemCode])
+}
+
+model Staff {
+  id           String   @id @default(uuid())
+  companyId    String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  @@index([companyId])
+  @@map("staff")
 }
