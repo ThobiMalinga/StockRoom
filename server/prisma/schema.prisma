@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -11,13 +6,18 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+enum TransferStatus {
+  DRAFT
+  DISPATCHED
+  RECEIVED
+}
 
 model Movement {
   id        String   @id @default(uuid())
   companyId String
   itemId    String
   siteId    String
-  quantity  Int // signed: receipts positive, issues negative; smallest unit sold
+  quantity  Int
   actorId   String
   createdAt DateTime @default(now())
   count Count?
@@ -27,121 +27,96 @@ model Movement {
   @@map("movements")
 }
 
-enum CountStatus {
-  PENDING
-  NO_DIFFERENCE
-  APPROVED
-  REJECTED
-}
-
-model Count {
-  id                   String      @id @default(uuid())
-  companyId            String
-  itemId               String
-  siteId               String
-  countedQuantity      Int
-  systemQuantity       Int
-  status               CountStatus @default(PENDING)
-  countedById          String
-  countedAt            DateTime    @default(now())
-  approvedById         String?
-  approvedAt           DateTime?
-  adjustmentMovementId String?     @unique
-  adjustmentMovement   Movement?   @relation(fields: [adjustmentMovementId], references: [id])
-
-  @@index([companyId, itemId, siteId])
-  @@map("counts")
-}
-
-model PurchaseOrder {
-  id          String              @id @default(uuid())
-  companyId   String
-  supplierId  String
-  siteId      String
-  createdById String
-  createdAt   DateTime            @default(now())
-  lines       PurchaseOrderLine[]
-
-  @@index([companyId, siteId])
-  @@map("purchase_orders")
-}
-
-model PurchaseOrderLine {
-  id               String        @id @default(uuid())
-  companyId        String
-  purchaseOrderId  String
-  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
-  itemId           String
-  orderedQuantity  Int
-  receivedQuantity Int           @default(0)
-  receipts         Receipt[]
-
-  @@index([companyId, purchaseOrderId])
-  @@map("purchase_order_lines")
-}
-
-model Receipt {
-  id                  String            @id @default(uuid())
-  companyId           String
-  purchaseOrderLineId String
-  purchaseOrderLine   PurchaseOrderLine @relation(fields: [purchaseOrderLineId], references: [id])
-  siteId              String
-  itemId              String
-  quantity            Int
-  batchNumber         String
-  expiryDate          DateTime          @db.Date
-  receivedById        String
-  receivedAt          DateTime          @default(now())
-  movementId          String?           @unique
-  movement            Movement?         @relation(fields: [movementId], references: [id])
-
-  @@index([companyId, purchaseOrderLineId])
-  @@map("receipts")
-}
 model Company {
-  id         String        @id @default(uuid())
-  name       String
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
-  sites      Site[]
-  staffRoles StaffRole[]
-  items      ItemVariant[]
+  id            String          @id
+  name          String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime
+  ItemVariant   ItemVariant[]
+  Site          Site[]
+  StaffRole     StaffRole[]
+  StockTransfer StockTransfer[]
 }
 
-model Site {
-  id        String     @id @default(uuid())
-  companyId String
-  company   Company    @relation(fields: [companyId], references: [id])
-  name      String
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  locations Location[]
+model ItemVariant {
+  id                String              @id
+  companyId         String
+  itemCode          String
+  name              String
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime
+  Company           Company             @relation(fields: [companyId], references: [id])
+  StockTransferItem StockTransferItem[]
 
-  @@unique([companyId, name])
+  @@unique([companyId, itemCode])
 }
 
 model Location {
-  id        String   @id @default(uuid())
+  id        String   @id
   siteId    String
-  site      Site     @relation(fields: [siteId], references: [id])
   name      String
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime
+  Site      Site     @relation(fields: [siteId], references: [id])
 
   @@unique([siteId, name])
 }
 
-model StaffRole {
-  id        String   @id @default(uuid())
-  companyId String
-  company   Company  @relation(fields: [companyId], references: [id])
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model Site {
+  id                                           String          @id
+  companyId                                    String
+  name                                         String
+  createdAt                                    DateTime        @default(now())
+  updatedAt                                    DateTime
+  Location                                     Location[]
+  Company                                      Company         @relation(fields: [companyId], references: [id])
+  StockTransfer_StockTransfer_fromSiteIdToSite StockTransfer[] @relation("StockTransfer_fromSiteIdToSite")
+  StockTransfer_StockTransfer_toSiteIdToSite   StockTransfer[] @relation("StockTransfer_toSiteIdToSite")
 
   @@unique([companyId, name])
 }
 
+model StaffRole {
+  id        String   @id
+  companyId String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  Company   Company  @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, name])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model StockTransfer {
+  id           String         @id
+  companyId    String
+  fromSiteId   String
+  toSiteId     String
+  status TransferStatus @default(DRAFT)
+  actorId      String
+  createdAt    DateTime       @default(now())
+  dispatchedAt DateTime?
+  receivedAt   DateTime?
+
+  company      Company        @relation(fields: [companyId], references: [id], map: "StockTransfer_company_fkey")
+  fromSite     Site           @relation("StockTransfer_fromSiteIdToSite", fields: [fromSiteId], references: [id], map: "StockTransfer_fromSite_fkey")
+  toSite       Site           @relation("StockTransfer_toSiteIdToSite", fields: [toSiteId], references: [id], map: "StockTransfer_toSite_fkey")
+  items        StockTransferItem[]
+
+  @@index([companyId, status])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model StockTransferItem {
+  id            String        @id
+  transferId    String
+  itemId        String
+  quantity      Int
+  ItemVariant   ItemVariant   @relation(fields: [itemId], references: [id], map: "StockTransferItem_item_fkey")
+  StockTransfer StockTransfer @relation(fields: [transferId], references: [id], map: "StockTransferItem_transfer_fkey")
+
+  @@index([transferId])
 model ItemVariant {
   id        String   @id @default(uuid())
   companyId String
