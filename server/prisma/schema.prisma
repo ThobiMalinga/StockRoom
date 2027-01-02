@@ -6,7 +6,7 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-enum TransferStatus {
+enum Status {
   DRAFT
   DISPATCHED
   RECEIVED
@@ -93,7 +93,7 @@ model StockTransfer {
   companyId    String
   fromSiteId   String
   toSiteId     String
-  status TransferStatus @default(DRAFT)
+  status        Status        @default(DRAFT)
   actorId      String
   createdAt    DateTime       @default(now())
   dispatchedAt DateTime?
